@@ -36,7 +36,6 @@ def get_areas(conn: DbConn, gm_code: Annotated[Optional[str], Query()] = None):
             output["geojson"] = json.loads(area)
             output["gm_code"] = gm_code
 
-    conn.commit()
     return output
 
 

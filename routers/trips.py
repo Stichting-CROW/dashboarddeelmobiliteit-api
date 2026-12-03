@@ -19,7 +19,6 @@ def get_trips(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
 
     result = {}
     result["trips"] = tripAdapter.get_trips(conn, d_filter)
-    conn.commit()
     return result
 
 
@@ -36,7 +35,6 @@ def get_trips_stats(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
 
     result = {}
     result["trip_stats"] = tripAdapter.get_stats(conn, d_filter)
-    conn.commit()
     return result
 
 
@@ -48,7 +46,6 @@ def get_trips_origins(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
 
     result = {}
     result["trip_origins"] = tripAdapterV2.get_trip_origins(conn, d_filter)
-    conn.commit()
     return result
 
 
@@ -60,5 +57,4 @@ def get_trips_destinations(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
 
     result = {}
     result["trip_destinations"] = tripAdapterV2.get_trip_destinations(conn, d_filter)
-    conn.commit()
     return result

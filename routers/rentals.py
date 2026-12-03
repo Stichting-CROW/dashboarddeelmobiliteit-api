@@ -18,7 +18,6 @@ def get_rentals(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
     result = {}
     result["start_rentals"] = rentalAdapter.get_start_trips(conn, d_filter)
     result["end_rentals"] = rentalAdapter.get_end_trips(conn, d_filter)
-    conn.commit()
     return result
 
 
@@ -35,5 +34,4 @@ def get_rentals_stats(conn: DbConn, acl: AclUser, d_filter: DataFilterDep):
 
     result = {}
     result["rental_stats"] = rentalAdapter.get_stats(conn, d_filter)
-    conn.commit()
     return result

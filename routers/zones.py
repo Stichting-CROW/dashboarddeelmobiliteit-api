@@ -19,7 +19,6 @@ def _get_zones_response(conn, d_filter: data_filter.DataFilter, include_geojson:
         result["zones"] = zoneAdapter.get_zones(conn, d_filter)
     else:
         result["zones"] = zoneAdapter.list_zones(conn, d_filter)
-    conn.commit()
     return result
 
 
@@ -39,7 +38,6 @@ def delete_zone(zone_id: str, conn: DbConn, acl: AclUser):
         return not_authorized(error)
 
     deleted = zoneAdapter.delete_zone(conn, zone_id)
-    conn.commit()
     return {"deleted": deleted}
 
 
@@ -70,7 +68,6 @@ def get_public_zones(conn: DbConn, d_filter: DataFilterDep, include_geojson: boo
 def get_municipalities(conn: DbConn):
     result = {}
     result["municipalities"] = zoneAdapter.list_municipalities(conn)
-    conn.commit()
     return result
 
 

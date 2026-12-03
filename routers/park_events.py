@@ -46,5 +46,4 @@ def get_public_park_events_stats(conn: DbConn, d_filter: DataFilterDep):
 def get_parkeertelling(conn: DbConn, request_data: Annotated[dict[str, Any], Body()]):
     d_filter = data_filter.DataFilter.build(request_data)
     result = parkEventsAdapter.parkeertelling(conn, d_filter)
-    conn.commit()
     return result

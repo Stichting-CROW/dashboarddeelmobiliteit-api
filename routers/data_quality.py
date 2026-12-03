@@ -53,7 +53,6 @@ def get_feed_status(
     result = feed_status.get_feed_availability(
         conn, start_date, end_date, gm_code or None, _operator_restriction(acl)
     )
-    conn.commit()
     return result
 
 

@@ -87,7 +87,6 @@ def get_availability_stats(
     result["availability_stats"] = availabilityStatsAdapter.get_availability_stats(
         timescaledb_conn, d_filter, aggregation_level, group_by, aggregation_function
     )
-    timescaledb_conn.commit()
     return result
 
 
@@ -109,5 +108,4 @@ def get_rental_stats(
 
     result = {}
     result["rental_stats"] = rentalStatsAdapter.get_rental_stats(timescaledb_conn, d_filter, aggregation_level)
-    timescaledb_conn.commit()
     return result
