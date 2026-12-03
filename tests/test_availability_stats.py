@@ -12,7 +12,7 @@ class RecordingCursor:
 
     def execute(self, query, params):
         self.conn.queries.append((query, params))
-        if "per_measurement" in query:
+        if "GROUP BY bucket, time" in query:
             self.rows = self.conn.total_rows
         else:
             self.rows = self.conn.operator_rows
@@ -50,24 +50,23 @@ def bucket(day):
 
 def test_totals_are_returned_next_to_values():
     conn = RecordingConn(
-        operator_rows=[("check", "moped", bucket(31), 27), ("lime", "bicycle", bucket(31), 8)],
+        operator_rows=[("check", bucket(31), 27), ("lime", bucket(31), 8)],
         total_rows=[(bucket(31), 29)],
     )
 
     result = AvailabilityStats().get_availability_stats(conn, build_filter(), "day", "operator", "MAX")
 
     assert result["totals"] == [{"time": datetime(2026, 8, 31), "total": 29}]
-    # The per operator values are unchanged
+    # The per operator values are returned as well
     assert result["values"][0]["check"] == 27
 
 
 def test_values_include_the_last_bucket():
     rows = [
-        ("check", "moped", bucket(30), 5),
-        ("check", "bicycle", bucket(30), 2),
-        ("lime", "bicycle", bucket(30), 3),
-        ("check", "moped", bucket(31), 27),
-        ("lime", "bicycle", bucket(31), 8),
+        ("check", bucket(30), 7),
+        ("lime", bucket(30), 3),
+        ("check", bucket(31), 27),
+        ("lime", bucket(31), 8),
     ]
 
     values = AvailabilityStats().populate_values(rows)
@@ -80,6 +79,17 @@ def test_values_include_the_last_bucket():
 
 def test_values_are_empty_without_rows():
     assert AvailabilityStats().populate_values([]) == []
+
+
+def test_operator_values_sum_modalities_per_measurement_before_aggregating():
+    conn = RecordingConn()
+
+    AvailabilityStats().get_availability_stats(conn, build_filter(), "day", "operator", "MAX")
+
+    query, _ = conn.queries[0]
+    assert "GROUP BY system_id, bucket, time" in query
+    assert "MAX(total)" in query
+    assert "modality" not in query
 
 
 def test_totals_sum_per_measurement_before_aggregating():
@@ -124,7 +134,7 @@ def test_endpoint_response_contains_totals(client):
             return True, None
 
     conn = RecordingConn(
-        operator_rows=[("check", "moped", bucket(31), 4)],
+        operator_rows=[("check", bucket(31), 4)],
         total_rows=[(bucket(31), 4)],
     )
 

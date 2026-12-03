@@ -57,20 +57,35 @@ class AvailabilityStats():
         return result
 
     def get_availability_stats_per_operator(self, conn, d_filter, aggregation_level, aggregation_function):
+        """
+        Number of parked vehicles per operator per time bucket.
+
+        Per operator the counts of all modalities and zones are summed per
+        measurement first, and only then aggregated per bucket. With MAX this
+        is the highest number of vehicles of that operator that was parked at
+        the same moment (instead of the sum of the maxima per modality).
+        """
         agg_level = self.converted_aggregation_level(aggregation_level)
 
         query = """
             SELECT
                 system_id,
-                modality,
-                time_bucket(%(agg_level)s, time) AS bucket,
-                {}(number_of_vehicles_parked) as amount
-            FROM stats_number_of_vehicles_parked
-            WHERE
-                time >= (%(start_time)s) 
-                AND time <= (%(end_time)s)
-                AND zone_id IN %(zone_ids)s
-            GROUP BY bucket, system_id, modality
+                bucket,
+                {}(total) AS amount
+            FROM (
+                SELECT
+                    system_id,
+                    time_bucket(%(agg_level)s, time) AS bucket,
+                    time,
+                    SUM(number_of_vehicles_parked) AS total
+                FROM stats_number_of_vehicles_parked
+                WHERE
+                    time >= (%(start_time)s)
+                    AND time <= (%(end_time)s)
+                    AND zone_id IN %(zone_ids)s
+                GROUP BY system_id, bucket, time
+            ) AS per_measurement
+            GROUP BY bucket, system_id
             ORDER BY bucket ASC, system_id
         """
         sql_query = query.format(aggregation_function)
@@ -155,8 +170,8 @@ class AvailabilityStats():
         time_values = {}
         for x in rows:
             name  = x[0] # i.e. modality name or operator name
-            time  = x[2]
-            count = x[3]
+            time  = x[-2]
+            count = x[-1]
             # If we have this time in our result already: add key to object
             if lastProcessedTime == time:
                 if name in time_values:
