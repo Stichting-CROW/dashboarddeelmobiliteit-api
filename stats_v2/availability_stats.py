@@ -85,7 +85,65 @@ class AvailabilityStats():
         result = {}
         result["aggregation_level"] = agg_level
         result["values"] = self.populate_values(rows)
+        result["totals"] = self.get_availability_totals(conn, d_filter, agg_level, aggregation_function)
         return result
+
+    def get_availability_totals(self, conn, d_filter, agg_level, aggregation_function):
+        """
+        Total number of parked vehicles per time bucket, over all selected
+        zones, modalities and operators.
+
+        The counts are first summed per measurement (all rows of one
+        measurement run share the same `time`) and only then aggregated per
+        bucket. With MAX this is the highest number of vehicles that was
+        parked at the same moment. That is not the same as adding up the per
+        operator values in `values`: operators usually reach their maximum at
+        different moments, so that sum is higher than what was ever parked
+        simultaneously.
+
+        If the request has an `operators` filter, only those operators are
+        counted. Buckets and time range are identical to those of `values`.
+        """
+        operator_filter = ""
+        params = self.get_params(d_filter, agg_level)
+        if d_filter.has_operator_filter():
+            operator_filter = "AND system_id IN %(operators)s"
+            params["operators"] = d_filter.get_operators()
+
+        query = """
+            SELECT
+                bucket,
+                {aggregation_function}(total) AS amount
+            FROM (
+                SELECT
+                    time_bucket(%(agg_level)s, time) AS bucket,
+                    time,
+                    SUM(number_of_vehicles_parked) AS total
+                FROM stats_number_of_vehicles_parked
+                WHERE
+                    time >= (%(start_time)s)
+                    AND time <= (%(end_time)s)
+                    AND zone_id IN %(zone_ids)s
+                    {operator_filter}
+                GROUP BY bucket, time
+            ) AS per_measurement
+            GROUP BY bucket
+            ORDER BY bucket ASC
+        """
+        sql_query = query.format(
+            aggregation_function=aggregation_function,
+            operator_filter=operator_filter
+        )
+
+        cur = conn.cursor()
+        cur.execute(sql_query, params)
+        rows = cur.fetchall()
+        conn.commit()
+
+        return [
+            {"time": bucket.replace(tzinfo=None), "total": amount}
+            for bucket, amount in rows
+        ]
 
     # Function that groups the values array per datetime
     def populate_values(self, rows):
@@ -116,5 +174,9 @@ class AvailabilityStats():
                     name: count
                 }
                 lastProcessedTime = time
+
+        # Push the last time object
+        if lastProcessedTime:
+            result.append(time_values)
 
         return result
